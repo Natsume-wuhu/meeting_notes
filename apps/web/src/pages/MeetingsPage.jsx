@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Button, Space, Table, Tag, Typography } from 'antd'
 import { Link } from 'react-router-dom'
 import api from '../api'
@@ -31,6 +31,19 @@ export default function MeetingsPage() {
 
   const columns = useMemo(
     () => [
+      {
+        title: t('meetings.tableMeetingType'),
+        dataIndex: 'meeting_type',
+        render: (v) => {
+          const labels = {
+            general: t('meetingTypes.general'),
+            project_sync: t('meetingTypes.projectSync'),
+            retrospective: t('meetingTypes.retrospective'),
+            interview: t('meetingTypes.interview'),
+          }
+          return labels[v] || v || t('meetingTypes.general')
+        },
+      },
       {
         title: t('meetings.tableMeetingTitle'),
         dataIndex: 'title',

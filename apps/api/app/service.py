@@ -18,6 +18,7 @@ from .providers import (
 )
 from .r2_storage import R2AudioStorage
 from .storage import FileStore
+from .system_prompts import resolve_meeting_type
 from .workflow import build_pipeline
 
 logger = logging.getLogger(__name__)
@@ -77,9 +78,11 @@ class MeetingService:
 
     def create_meeting(self, req: MeetingCreate) -> MeetingRecord:
         now = utcnow()
+        meeting_type = resolve_meeting_type(req.meeting_type).id
         rec = MeetingRecord(
             meeting_id=uuid4().hex,
             title=req.title,
+            meeting_type=meeting_type,
             scheduled_at=req.scheduled_at,
             participants=req.participants,
             created_at=now,
@@ -147,10 +150,10 @@ class MeetingService:
         tr = transcript or self.store.load_transcript(meeting_id)
         if not tr:
             raise ValueError('transcript not found')
-        summary = self.llm.summarize(tr)
+        rec = self.store.get_meeting(meeting_id)
+        summary = self.llm.summarize(tr, meeting_type=rec.meeting_type if rec else 'general')
         self.store.save_summary(meeting_id, summary)
 
-        rec = self.store.get_meeting(meeting_id)
         if rec:
             rec.latest_summary_at = utcnow()
             rec.updated_at = utcnow()

@@ -124,6 +124,12 @@ export default function MeetingDetailPage() {
   }, [summary, t])
 
   const listSeparator = t('common.listSeparator')
+  const meetingTypeLabels = {
+    general: t('meetingTypes.general'),
+    project_sync: t('meetingTypes.projectSync'),
+    retrospective: t('meetingTypes.retrospective'),
+    interview: t('meetingTypes.interview'),
+  }
 
   return (
     <Space direction="vertical" size={16} style={{ width: '100%' }}>
@@ -149,6 +155,9 @@ export default function MeetingDetailPage() {
           <Descriptions bordered size="small" column={2}>
             <Descriptions.Item label={t('meetingDetail.meetingId')}>{meeting.meeting_id}</Descriptions.Item>
             <Descriptions.Item label={t('meetingDetail.audio')}>{meeting.has_audio ? t('meetings.uploaded') : t('meetings.notUploaded')}</Descriptions.Item>
+            <Descriptions.Item label={t('meetingDetail.meetingType')}>
+              {meetingTypeLabels[meeting.meeting_type] || meeting.meeting_type || t('meetingTypes.general')}
+            </Descriptions.Item>
             <Descriptions.Item label={t('meetingDetail.latestTranscript')}>{meeting.latest_transcript_at || t('common.unknown')}</Descriptions.Item>
             <Descriptions.Item label={t('meetingDetail.latestSummary')}>{meeting.latest_summary_at || t('common.unknown')}</Descriptions.Item>
           </Descriptions>

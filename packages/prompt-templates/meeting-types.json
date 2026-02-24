@@ -1,0 +1,25 @@
+{
+  "default_type": "general",
+  "types": [
+    {
+      "id": "general",
+      "label": "General Meeting",
+      "template_file": "general.txt"
+    },
+    {
+      "id": "project_sync",
+      "label": "Project Sync",
+      "template_file": "project_sync.txt"
+    },
+    {
+      "id": "retrospective",
+      "label": "Retrospective",
+      "template_file": "retrospective.txt"
+    },
+    {
+      "id": "interview",
+      "label": "Interview",
+      "template_file": "interview.txt"
+    }
+  ]
+}

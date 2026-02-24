@@ -1,6 +1,20 @@
-﻿# Prompt 规范
+# Prompt Spec
 
-- 模板文件: `packages/prompt-templates/standard-summary-v1.txt`
-- 输出必须遵循: `packages/shared-schemas/meeting-summary.schema.json`
-- 首版模板固定，不开放前端自定义。
-- 后续支持模板版本化与按会议类型切换。
+- Meeting type mapping config: `packages/prompt-templates/meeting-types.json`
+- Template files directory: `packages/prompt-templates/templates/`
+- Structured output is validated by backend `MeetingSummary` schema and parser constraints.
+
+## Built-in Meeting Types
+
+- `general`
+- `project_sync`
+- `retrospective`
+- `interview`
+
+## Add New Meeting Type
+
+1. Add a template file under `packages/prompt-templates/templates/`.
+2. Register the type in `packages/prompt-templates/meeting-types.json` with:
+   - `id`
+   - `label`
+   - `template_file`

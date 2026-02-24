@@ -1,4 +1,4 @@
-﻿import json
+import json
 import re
 import time
 from abc import ABC, abstractmethod
@@ -22,7 +22,7 @@ class ASRProvider(ABC):
 
 class LLMProvider(ABC):
     @abstractmethod
-    def summarize(self, transcript: TranscriptResult) -> MeetingSummary:
+    def summarize(self, transcript: TranscriptResult, meeting_type: str | None = None) -> MeetingSummary:
         raise NotImplementedError
 
 
@@ -348,7 +348,7 @@ class RemoteLLMProvider(LLMProvider):
         self.model = model
         self.timeout_seconds = max(30, int(timeout_seconds))
 
-    def summarize(self, transcript: TranscriptResult) -> MeetingSummary:
+    def summarize(self, transcript: TranscriptResult, meeting_type: str | None = None) -> MeetingSummary:
         if not self.url:
             return MeetingSummary(
                 meeting_info={'title': None, 'date': None, 'attendees': [], 'host': None},
@@ -362,7 +362,7 @@ class RemoteLLMProvider(LLMProvider):
 
         parser = PydanticOutputParser(pydantic_object=MeetingSummary)
         prompt = _build_structured_summary_prompt(
-            build_meeting_summary_user_prompt(transcript.raw_text),
+            build_meeting_summary_user_prompt(transcript.raw_text, meeting_type),
             parser,
         )
         headers = (
@@ -396,10 +396,10 @@ class OllamaLLMProvider(LLMProvider):
         self.model = model
         self.timeout_seconds = max(30, int(timeout_seconds))
 
-    def summarize(self, transcript: TranscriptResult) -> MeetingSummary:
+    def summarize(self, transcript: TranscriptResult, meeting_type: str | None = None) -> MeetingSummary:
         parser = PydanticOutputParser(pydantic_object=MeetingSummary)
         prompt = _build_structured_summary_prompt(
-            build_meeting_summary_user_prompt(transcript.raw_text),
+            build_meeting_summary_user_prompt(transcript.raw_text, meeting_type),
             parser,
         )
         payload = {

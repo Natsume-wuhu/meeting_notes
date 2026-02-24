@@ -4,6 +4,7 @@ Base URL: `http://localhost:8000`
 
 ## Endpoints
 - `GET /health`
+- `GET /config/meeting-types`
 - `POST /meetings`
 - `GET /meetings`
 - `GET /meetings/{meeting_id}`
@@ -17,3 +18,16 @@ Base URL: `http://localhost:8000`
 
 ## Job Status
 `PENDING | RUNNING | SUCCEEDED | FAILED | RETRYING`
+
+## Meeting Types
+- `GET /config/meeting-types`
+  - response:
+    - `default_type: string`
+    - `items: { id: string, label: string }[]`
+
+## Create Meeting
+- `POST /meetings`
+  - request fields:
+    - `title: string` (required)
+    - `meeting_type: string` (optional, default `general`)
+    - `participants: string[]` (optional)

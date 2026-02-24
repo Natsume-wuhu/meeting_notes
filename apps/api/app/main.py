@@ -12,8 +12,11 @@ from .models import (
     MeetingCreate,
     MeetingListResponse,
     MeetingRecord,
+    MeetingTypeListResponse,
+    MeetingTypeOption,
 )
 from .service import MeetingService
+from .system_prompts import list_meeting_types
 
 app = FastAPI(title='Meeting Notes API', version='0.1.0')
 
@@ -92,6 +95,15 @@ def update_asr_config(req: ASRConfigRequest, settings: Settings = Depends(get_se
 @app.post('/meetings', response_model=MeetingRecord)
 def create_meeting(req: MeetingCreate, svc: MeetingService = Depends(get_service)):
     return svc.create_meeting(req)
+
+
+@app.get('/config/meeting-types', response_model=MeetingTypeListResponse)
+def get_meeting_types():
+    default_type, items = list_meeting_types()
+    return MeetingTypeListResponse(
+        default_type=default_type,
+        items=[MeetingTypeOption(**item) for item in items],
+    )
 
 
 @app.get('/meetings', response_model=MeetingListResponse)

@@ -65,6 +65,7 @@ class MeetingSummary(BaseModel):
 
 class MeetingCreate(BaseModel):
     title: str
+    meeting_type: str = 'general'
     scheduled_at: datetime | None = None
     participants: list[str] = Field(default_factory=list)
 
@@ -72,6 +73,7 @@ class MeetingCreate(BaseModel):
 class MeetingRecord(BaseModel):
     meeting_id: str
     title: str
+    meeting_type: str = 'general'
     scheduled_at: datetime | None = None
     participants: list[str] = Field(default_factory=list)
     created_at: datetime
@@ -84,6 +86,16 @@ class MeetingRecord(BaseModel):
 
 class MeetingListResponse(BaseModel):
     items: list[MeetingRecord]
+
+
+class MeetingTypeOption(BaseModel):
+    id: str
+    label: str
+
+
+class MeetingTypeListResponse(BaseModel):
+    default_type: str
+    items: list[MeetingTypeOption]
 
 
 class JobRecord(BaseModel):

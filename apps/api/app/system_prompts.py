@@ -1,30 +1,135 @@
-"""Centralized prompt configuration for the backend."""
+"""Centralized prompt configuration with meeting-type templates."""
+
+from __future__ import annotations
+
+import json
+import logging
+from dataclasses import dataclass
+from functools import lru_cache
+from pathlib import Path
+
+logger = logging.getLogger(__name__)
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+PROMPT_PACKAGE_DIR = REPO_ROOT / 'packages' / 'prompt-templates'
+MEETING_TYPE_CONFIG_PATH = PROMPT_PACKAGE_DIR / 'meeting-types.json'
+TEMPLATE_DIR = PROMPT_PACKAGE_DIR / 'templates'
+
 
 MEETING_SUMMARY_SYSTEM_PROMPT = """# Role
-你是一个基于大语言模型的会议纪要生成系统。你的核心能力是将非结构化的会议对话文本转化为结构化信息。你需要具备资深秘书的信息提取能力，能够去除口语噪点，精准归纳逻辑。
+You are an enterprise meeting assistant.
 
 # Goal
-提取对话中的关键信息，确保字段语义准确、归属清晰、内容可读。
-
-# Workflow
-1. 去噪：过滤口语废话（如“那个”“呃”）、重复内容及无关闲聊。
-2. 提取：识别元数据（时间、人物）、核心议题、决议和待办任务。
-3. 结构化：按要求组织信息，字段缺失时按规则处理。
-4. 归属：观点、结论、任务尽量绑定到具体发言人或负责人。
+Read transcript text and generate a structured meeting summary.
 
 # Constraints
 1. Output only JSON object. Do not include markdown code fences or extra commentary.
 2. Keep all keys exactly as required by the caller schema. Do not invent or rename keys.
-3. 字符串类型缺失填 null；数组类型缺失填 []。
-4. 观点和任务应优先明确到具体的人名；无法识别时使用合理默认值。
-5. Value 的语言与输入文本保持一致（中文输入输出中文，英文输入输出英文）。
+3. Use null for unknown scalar values and [] for unknown list values.
+4. Keep wording concise, specific, and traceable to the transcript.
 """
 
-MEETING_SUMMARY_USER_PROMPT_TEMPLATE = (
-    '请基于以下会议转录内容提取关键信息，并严格按调用方定义的结构化约束返回结果：\n'
-    '{transcript}'
-)
+
+@dataclass(frozen=True)
+class MeetingTypeTemplate:
+    id: str
+    label: str
+    template: str
 
 
-def build_meeting_summary_user_prompt(transcript: str) -> str:
-    return MEETING_SUMMARY_USER_PROMPT_TEMPLATE.format(transcript=transcript)
+@dataclass(frozen=True)
+class MeetingTypeRegistry:
+    default_type: str
+    items: dict[str, MeetingTypeTemplate]
+
+
+def _default_registry() -> MeetingTypeRegistry:
+    default_template = (
+        'You are given a meeting transcript. Summarize it into structured notes.\n'
+        'Meeting type: general.\n\n'
+        'Transcript:\n'
+        '{transcript}'
+    )
+    default_item = MeetingTypeTemplate(
+        id='general',
+        label='General Meeting',
+        template=default_template,
+    )
+    return MeetingTypeRegistry(default_type='general', items={'general': default_item})
+
+
+def _load_registry() -> MeetingTypeRegistry:
+    if not MEETING_TYPE_CONFIG_PATH.exists():
+        logger.warning('Meeting type config missing, fallback to general template: %s', MEETING_TYPE_CONFIG_PATH)
+        return _default_registry()
+
+    try:
+        raw = json.loads(MEETING_TYPE_CONFIG_PATH.read_text(encoding='utf-8'))
+        default_type = str(raw.get('default_type') or 'general')
+        types = raw.get('types') or []
+        items: dict[str, MeetingTypeTemplate] = {}
+
+        for item in types:
+            if not isinstance(item, dict):
+                continue
+            type_id = str(item.get('id') or '').strip()
+            label = str(item.get('label') or type_id).strip()
+            template_file = str(item.get('template_file') or '').strip()
+            if not type_id or not template_file:
+                continue
+
+            template_path = TEMPLATE_DIR / template_file
+            if not template_path.exists():
+                logger.warning(
+                    'Template file missing for meeting type %s, skip: %s',
+                    type_id,
+                    template_path,
+                )
+                continue
+            template_text = template_path.read_text(encoding='utf-8').strip()
+            if not template_text:
+                logger.warning('Template file is empty for meeting type %s: %s', type_id, template_path)
+                continue
+
+            items[type_id] = MeetingTypeTemplate(
+                id=type_id,
+                label=label or type_id,
+                template=template_text,
+            )
+
+        if not items:
+            logger.warning('No valid meeting type templates loaded, fallback to default')
+            return _default_registry()
+
+        if default_type not in items:
+            logger.warning('Default meeting type %s missing, fallback to first available', default_type)
+            default_type = next(iter(items.keys()))
+
+        return MeetingTypeRegistry(default_type=default_type, items=items)
+    except Exception as err:
+        logger.warning('Failed to load meeting type templates, fallback to default: %s', err)
+        return _default_registry()
+
+
+@lru_cache(maxsize=1)
+def get_meeting_type_registry() -> MeetingTypeRegistry:
+    return _load_registry()
+
+
+def list_meeting_types() -> tuple[str, list[dict[str, str]]]:
+    registry = get_meeting_type_registry()
+    items = [{'id': item.id, 'label': item.label} for item in registry.items.values()]
+    return registry.default_type, items
+
+
+def resolve_meeting_type(meeting_type: str | None) -> MeetingTypeTemplate:
+    registry = get_meeting_type_registry()
+    normalized = (meeting_type or '').strip()
+    if normalized in registry.items:
+        return registry.items[normalized]
+    return registry.items[registry.default_type]
+
+
+def build_meeting_summary_user_prompt(transcript: str, meeting_type: str | None = None) -> str:
+    meeting_template = resolve_meeting_type(meeting_type)
+    return meeting_template.template.format(transcript=transcript)

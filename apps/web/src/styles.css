@@ -1,0 +1,59 @@
+:root {
+  --bg: #f4f6fa;
+  --panel: #ffffff;
+  --primary: #0b63f6;
+}
+
+body {
+  margin: 0;
+  background: radial-gradient(circle at 20% 10%, #e8f0ff 0%, var(--bg) 35%, #f7f9fc 100%);
+  font-family: "Segoe UI", "PingFang SC", sans-serif;
+}
+
+.page-shell {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+.panel {
+  background: var(--panel);
+  border-radius: 14px;
+  box-shadow: 0 8px 26px rgba(20, 35, 70, 0.08);
+  padding: 16px;
+}
+
+.title-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.grid-two {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: 1fr 1fr;
+}
+
+.detail-scroll-card.ant-card {
+  height: 560px;
+  display: flex;
+  flex-direction: column;
+}
+
+.detail-scroll-card > .ant-card-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+@media (max-width: 900px) {
+  .grid-two {
+    grid-template-columns: 1fr;
+  }
+
+  .detail-scroll-card.ant-card {
+    height: 420px;
+  }
+}

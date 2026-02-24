@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "MeetingSummary",
+  "type": "object",
+  "required": ["abstract", "topics", "decisions", "action_items", "risks"],
+  "properties": {
+    "abstract": { "type": "string" },
+    "topics": { "type": "array", "items": { "type": "string" } },
+    "decisions": { "type": "array", "items": { "type": "string" } },
+    "risks": { "type": "array", "items": { "type": "string" } },
+    "action_items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["task", "owner", "priority"],
+        "properties": {
+          "task": { "type": "string" },
+          "owner": { "type": "string" },
+          "due_date": { "type": ["string", "null"] },
+          "priority": { "type": "string" }
+        }
+      }
+    }
+  }
+}
